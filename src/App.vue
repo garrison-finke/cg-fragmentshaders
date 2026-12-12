@@ -161,7 +161,7 @@ onMounted(() => {
     data.materials.toon.setTexture('image', data.textures.video);
     data.materials.custom.setTexture('image', data.textures.video);
 
-    let watermark = new Texture('public/images/poster.jpg', data.scene, {samplingMode: Texture.BILINEAR_SAMPLINGMODE});
+    let watermark = new Texture(BASE_URL + 'images/poster.jpg', data.scene, {samplingMode: Texture.BILINEAR_SAMPLINGMODE});
     data.materials.custom.setTexture('watermark', watermark);
 
     // Create simple rectangle model
@@ -186,15 +186,38 @@ onMounted(() => {
     vertex_data.positions = vertex_positions;
     vertex_data.uvs = vertex_texcoords;
     vertex_data.indices = triangle_indices;
-    vertex_data.applyToMesh(rect);
+
+    // vertex_data.applyToMesh(rect);
+
+    // Claude fix for 'INVALID_OPERATION: useProgram: attempt to use a deleted object' when switching back to previously viewed shader
+    let rects = {};
+    for (const id of Object.keys(data.materials)) {
+        const mesh = new Mesh('rect_' + id, data.scene);
+        vertex_data.applyToMesh(mesh);
+        mesh.material = data.materials[id];
+        mesh.setEnabled(id === data.filter);
+        rects[id] = mesh;
+    }
+    let current_filter = data.filter;
+    
 
     // Assign triangle a material
     rect.material = data.materials.standard;
 
     // Animation function - called before each frame gets rendered
     data.scene.onBeforeRenderObservable.add(() => {
+
+        /*
         if (data.filter !== rect.material.name) {
             rect.material = data.materials[data.filter];
+        }
+        */
+
+        // Claude fix for 'INVALID_OPERATION: useProgram: attempt to use a deleted object' when switching back to previously viewed shader
+        if (current_filter !== data.filter) {
+            rects[current_filter].setEnabled(false);
+            rects[data.filter].setEnabled(true);
+            current_filter = data.filter;
         }
 
         if (data.textures[data.selected_texture] !== null) {
