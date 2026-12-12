@@ -12,5 +12,11 @@ out vec4 FragColor;
 
 void main() {
     // Color
-    FragColor = texture(image, model_uv);
+    float x = 2.0 * model_uv.x - 1.0;
+    float y = 2.0 * model_uv.y - 1.0;
+    float theta = atan(y, x);
+    float radius = pow(sqrt(x * x + y * y), 1.5);
+    vec2 coordinate = radius * vec2(cos(theta), sin(theta));
+    coordinate = 0.5 * (coordinate + 1.0);
+    FragColor = texture(image, coordinate);
 }

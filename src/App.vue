@@ -9,8 +9,14 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { VideoTexture } from '@babylonjs/core/Materials/Textures/videoTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+
+import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture';
+import '@babylonjs/core/Engines/Extensions/engine.videoTexture';
+let elapsedTime = 0.0;
 
 const BASE_URL = import.meta.env.BASE_URL || '/';
+
 
 let data = reactive({
     gl: null,
@@ -144,7 +150,7 @@ onMounted(() => {
     data.materials.custom = createShaderMaterial('custom', data.scene);
 
     // Create video textures
-    data.textures.video = new VideoTexture('video', BASE_URL + 'videos/dm_vector.mp4', data.scene, false,
+    data.textures.video = new VideoTexture('video', BASE_URL + 'videos/tokyo-drift.mp4', data.scene, false,
                                            false, VideoTexture.BILINEAR_SAMPLINGMODE, 
                                            {autoUpdateTexture: true, autoPlay: true, loop: true, muted: true});
 
@@ -154,6 +160,9 @@ onMounted(() => {
     data.materials.ripple.setTexture('image', data.textures.video);
     data.materials.toon.setTexture('image', data.textures.video);
     data.materials.custom.setTexture('image', data.textures.video);
+
+    let watermark = new Texture('public/images/poster.jpg', data.scene, {samplingMode: Texture.BILINEAR_SAMPLINGMODE});
+    data.materials.custom.setTexture('watermark', watermark);
 
     // Create simple rectangle model
     let rect = new Mesh('rect', data.scene);
@@ -195,6 +204,8 @@ onMounted(() => {
 
     // Render every frame
     engine.runRenderLoop(() => {
+        elapsedTime += engine.getDeltaTime() / 1000;
+        data.materials.ripple.setFloat('time', elapsedTime);
         data.scene.render();
     });
 });
